@@ -1,0 +1,285 @@
+@model PanelAppointmentsViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = Model.IsAdmin ? "Tüm Randevular" : "Randevularım";
+    ViewData["Subtitle"] = Model.IsAdmin
+        ? "Klinik genelindeki tüm randevuları filtreleyin ve yönetin"
+        : "Size atanmış randevuları onaylayın, muayene notu girin veya yönetin";
+
+    string StatusBadgeClass(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Bekliyor => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+        AppointmentStatus.Onaylandi => "bg-success-subtle text-success border border-success-subtle",
+        AppointmentStatus.Tamamlandi => "bg-info-subtle text-info-emphasis border border-info-subtle",
+        AppointmentStatus.Reddedildi => "bg-danger-subtle text-danger border border-danger-subtle",
+        AppointmentStatus.Iptal => "bg-secondary-subtle text-secondary border border-secondary-subtle",
+        _ => "bg-light text-dark"
+    };
+
+    string FilterBtnClass(AppointmentStatus? status) =>
+        Model.SelectedStatus == status ? "btn-km-primary" : "btn-light border";
+}
+
+@* Durum Filtre Sekmeleri *@
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a asp-action="Index" class="btn btn-sm rounded-pill px-3 @FilterBtnClass(null)">
+        Tümü <span class="badge bg-white text-dark ms-1">@Model.TotalCount</span>
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Bekliyor" class="btn btn-sm rounded-pill px-3 @FilterBtnClass(AppointmentStatus.Bekliyor)">
+        Bekliyor <span class="badge bg-warning text-dark ms-1">@Model.PendingCount</span>
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Onaylandi" class="btn btn-sm rounded-pill px-3 @FilterBtnClass(AppointmentStatus.Onaylandi)">
+        Onaylandı <span class="badge bg-success ms-1">@Model.ApprovedCount</span>
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Tamamlandi" class="btn btn-sm rounded-pill px-3 @FilterBtnClass(AppointmentStatus.Tamamlandi)">
+        Tamamlandı <span class="badge bg-info text-dark ms-1">@Model.CompletedCount</span>
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Reddedildi" class="btn btn-sm rounded-pill px-3 @FilterBtnClass(AppointmentStatus.Reddedildi)">
+        Reddedildi <span class="badge bg-danger ms-1">@Model.RejectedCount</span>
+    </a>
+    <a asp-action="Index" asp-route-status="@AppointmentStatus.Iptal" class="btn btn-sm rounded-pill px-3 @FilterBtnClass(AppointmentStatus.Iptal)">
+        İptal <span class="badge bg-secondary ms-1">@Model.CancelledCount</span>
+    </a>
+</div>
+
+<div class="km-panel-card overflow-hidden">
+    @if (Model.Appointments.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover km-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Tarih / Saat</th>
+                        <th>Evcil Hayvan &amp; Sahip</th>
+                        @if (Model.IsAdmin)
+                        {
+                            <th>Veteriner Hekim</th>
+                        }
+                        <th>Hizmet &amp; Ücret</th>
+                        <th>Durum</th>
+                        <th>Muayene Notu</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Appointments)
+                    {
+                        <tr>
+                            <td class="text-nowrap">
+                                <div class="fw-semibold">@item.AppointmentDateTime.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted small">
+                                    @item.AppointmentDateTime.ToString("HH:mm") - @item.EndDateTime.ToString("HH:mm")
+                                    (@item.DurationMinutes dk)
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">
+                                    @item.PetName <span class="text-muted fw-normal small">(@item.PetSpecies)</span>
+                                </div>
+                                <div class="text-muted small">@item.OwnerFullName</div>
+                            </td>
+                            @if (Model.IsAdmin)
+                            {
+                                <td class="small">@item.VeterinarianTitle @item.VeterinarianFullName</td>
+                            }
+                            <td class="text-nowrap">
+                                <div class="fw-medium small">@item.ServiceName</div>
+                                <div class="text-km-primary fw-semibold small">@item.Price.ToString("N0") ₺</div>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill @StatusBadgeClass(item.Status)">@item.StatusDisplay</span>
+                            </td>
+                            <td style="max-width: 220px;">
+                                @if (!string.IsNullOrWhiteSpace(item.ExaminationNotes))
+                                {
+                                    <span class="small text-muted d-inline-block text-truncate" style="max-width: 200px;" title="@item.ExaminationNotes">
+                                        @item.ExaminationNotes
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                                    @if (item.Status == AppointmentStatus.Bekliyor)
+                                    {
+                                        <form asp-action="Approve" asp-route-id="@item.Id" method="post" class="m-0">
+                                            <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                                            <button type="submit" class="btn btn-sm btn-success" title="Onayla">
+                                                <i class="bi bi-check-lg"></i> Onayla
+                                            </button>
+                                        </form>
+                                        <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="m-0">
+                                            <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Reddet">
+                                                <i class="bi bi-x-lg"></i> Reddet
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (item.Status == AppointmentStatus.Onaylandi || item.Status == AppointmentStatus.Tamamlandi)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm @(item.Status == AppointmentStatus.Onaylandi ? "btn-km-primary" : "btn-outline-info")"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#completeAppointmentModal"
+                                                data-id="@item.Id"
+                                                data-pet="@item.PetName"
+                                                data-service="@item.ServiceName"
+                                                data-notes="@(item.ExaminationNotes ?? string.Empty)"
+                                                data-is-completed="@(item.Status == AppointmentStatus.Tamamlandi ? "true" : "false")">
+                                            <i class="bi bi-journal-text"></i>
+                                            @(item.Status == AppointmentStatus.Onaylandi ? "Tamamla" : "Not")
+                                        </button>
+                                    }
+
+                                    @if (item.Status == AppointmentStatus.Bekliyor || item.Status == AppointmentStatus.Onaylandi)
+                                    {
+                                        <form asp-action="Cancel" asp-route-id="@item.Id" method="post" class="m-0"
+                                              onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                            <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="İptal Et">
+                                                <i class="bi bi-slash-circle"></i> İptal
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (Model.IsAdmin)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteAppointmentModal"
+                                                data-id="@item.Id"
+                                                data-info="@item.PetName - @item.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")"
+                                                title="Kalıcı Olarak Sil">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-calendar2-x fs-1 d-block mb-2 opacity-50"></i>
+            Seçili filtreye uygun randevu bulunamadı.
+        </div>
+    }
+</div>
+
+@* Muayene Notu & Tamamlama Modalı *@
+<div class="modal fade" id="completeAppointmentModal" tabindex="-1" aria-labelledby="completeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="completeAppointmentForm" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ReturnStatus" value="@Model.SelectedStatus" />
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-km-primary" id="completeModalLabel">
+                        <i class="bi bi-clipboard2-pulse me-2"></i>Muayene Notu &amp; Tamamla
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="p-2 px-3 rounded-3 bg-light small mb-3">
+                        <strong id="completeModalPet"></strong> &middot; <span id="completeModalService" class="text-muted"></span>
+                    </div>
+                    <div class="mb-2">
+                        <label for="examinationNotesInput" class="form-label fw-medium">Muayene Notları</label>
+                        <textarea id="examinationNotesInput"
+                                  name="ExaminationNotes"
+                                  class="form-control"
+                                  rows="4"
+                                  required
+                                  minlength="3"
+                                  maxlength="1000"
+                                  placeholder="Muayene bulguları, uygulanan tedavi ve takip önerilerini giriniz..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-km-primary fw-semibold" id="completeModalSubmitBtn">
+                        <i class="bi bi-check2-circle me-1"></i>Kaydet ve Tamamla
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if (Model.IsAdmin)
+{
+    @* Admin Silme Onay Modalı *@
+    <div class="modal fade" id="deleteAppointmentModal" tabindex="-1" aria-labelledby="deleteAppointmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold text-danger" id="deleteAppointmentModalLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Randevuyu Sil
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">
+                        <strong id="deleteAppointmentInfo"></strong> randevusunu kalıcı olarak silmek istediğinize emin misiniz?
+                    </p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Vazgeç</button>
+                    <form id="deleteAppointmentForm" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnStatus" value="@Model.SelectedStatus" />
+                        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const completeModal = document.getElementById('completeAppointmentModal');
+        if (completeModal) {
+            completeModal.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                const id = btn.getAttribute('data-id');
+                const pet = btn.getAttribute('data-pet');
+                const service = btn.getAttribute('data-service');
+                const notes = btn.getAttribute('data-notes') || '';
+                const isCompleted = btn.getAttribute('data-is-completed') === 'true';
+
+                document.getElementById('completeAppointmentForm').action = `/Panel/Appointments/Complete/${id}`;
+                document.getElementById('completeModalPet').textContent = pet;
+                document.getElementById('completeModalService').textContent = service;
+                document.getElementById('examinationNotesInput').value = notes;
+                document.getElementById('completeModalLabel').innerHTML = isCompleted
+                    ? '<i class="bi bi-journal-text me-2"></i>Muayene Notunu Görüntüle / Güncelle'
+                    : '<i class="bi bi-clipboard2-pulse me-2"></i>Muayene Notu &amp; Tamamla';
+                document.getElementById('completeModalSubmitBtn').innerHTML = isCompleted
+                    ? '<i class="bi bi-check2-circle me-1"></i>Notu Güncelle'
+                    : '<i class="bi bi-check2-circle me-1"></i>Kaydet ve Tamamla';
+            });
+        }
+
+        const deleteAppointmentModal = document.getElementById('deleteAppointmentModal');
+        if (deleteAppointmentModal) {
+            deleteAppointmentModal.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                const id = btn.getAttribute('data-id');
+                const info = btn.getAttribute('data-info');
+                document.getElementById('deleteAppointmentInfo').textContent = info;
+                document.getElementById('deleteAppointmentForm').action = `/Panel/Appointments/Delete/${id}`;
+            });
+        }
+    </script>
+}

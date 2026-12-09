@@ -1,0 +1,259 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@{
+    ApplicationUser? currentUser = null;
+    string? roleDisplayName = null;
+
+    if (SignInManager.IsSignedIn(User))
+    {
+        currentUser = await UserManager.GetUserAsync(User);
+        if (User.IsInRole(RoleNames.Admin))
+        {
+            roleDisplayName = "Yönetici";
+        }
+        else if (User.IsInRole(RoleNames.Veteriner))
+        {
+            roleDisplayName = "Veteriner";
+        }
+        else if (User.IsInRole(RoleNames.Uye))
+        {
+            roleDisplayName = "Üye";
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Klinik M</title>
+    <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/KlinikM.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg km-navbar py-2">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-5 text-dark" asp-controller="Home" asp-action="Index">
+                    <span class="km-brand-mark">
+                        <i class="bi bi-heart-pulse-fill"></i>
+                    </span>
+                    <span>Klinik <span class="text-km-primary">M</span></span>
+                </a>
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#kmMainNav"
+                        aria-controls="kmMainNav" aria-expanded="false" aria-label="Menüyü aç">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="kmMainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house-door me-1"></i>Ana Sayfa
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/#hizmetler">
+                                <i class="bi bi-grid me-1"></i>Hizmetler
+                            </a>
+                        </li>
+
+                        @* Rol bazlı dinamik menü *@
+                        @if (User.IsInRole(RoleNames.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-km-primary" asp-controller="AdminDashboard" asp-action="Index">
+                                    <i class="bi bi-speedometer2 me-1"></i>Admin Paneli
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="AdminServices" asp-action="Index">
+                                    <i class="bi bi-clipboard2-pulse me-1"></i>Hizmetler
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="AdminVeterinarians" asp-action="Index">
+                                    <i class="bi bi-people me-1"></i>Hekimler
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="PanelAppointments" asp-action="Index">
+                                    <i class="bi bi-calendar2-week me-1"></i>Randevular
+                                </a>
+                            </li>
+                        }
+                        else if (User.IsInRole(RoleNames.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-km-primary" asp-controller="VetDashboard" asp-action="Index">
+                                    <i class="bi bi-speedometer2 me-1"></i>Veteriner Paneli
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="PanelAppointments" asp-action="Index">
+                                    <i class="bi bi-calendar2-check me-1"></i>Randevularım
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="VetAvailability" asp-action="Index">
+                                    <i class="bi bi-clock-history me-1"></i>Müsaitlik Takvimim
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="PanelVaccines" asp-action="Index">
+                                    <i class="bi bi-journal-medical me-1"></i>Hasta &amp; Aşı Kayıtları
+                                </a>
+                            </li>
+                        }
+                        else if (User.IsInRole(RoleNames.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Pets" asp-action="Index">
+                                    <i class="bi bi-hearts me-1"></i>Evcil Hayvanlarım
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link fw-semibold text-km-primary" asp-controller="Appointments" asp-action="Create">
+                                    <i class="bi bi-calendar-plus me-1"></i>Randevu Al
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Appointments" asp-action="Index">
+                                    <i class="bi bi-calendar-event me-1"></i>Randevularım
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Profile" asp-action="Index">
+                                    <i class="bi bi-key me-1"></i>Profil &amp; MCP
+                                </a>
+                            </li>
+                        }
+                    </ul>
+
+                    <div class="d-flex align-items-center gap-2">
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            <div class="dropdown">
+                                <button class="btn btn-light border dropdown-toggle d-flex align-items-center gap-2 rounded-pill px-3 py-1"
+                                        type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person-circle text-km-primary fs-5"></i>
+                                    <span class="fw-medium small">@(currentUser?.FullName ?? User.Identity?.Name)</span>
+                                    @if (!string.IsNullOrEmpty(roleDisplayName))
+                                    {
+                                        <span class="km-role-badge">@roleDisplayName</span>
+                                    }
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2 rounded-3 p-2" style="min-width: 230px;">
+                                    <li class="px-2 py-1">
+                                        <div class="fw-semibold small text-dark">@(currentUser?.FullName ?? User.Identity?.Name)</div>
+                                        <div class="text-muted" style="font-size: 0.78rem;">@currentUser?.Email</div>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-2" /></li>
+                                    <li>
+                                        <a asp-controller="Profile" asp-action="Index" class="dropdown-item rounded-2 d-flex align-items-center gap-2">
+                                            <i class="bi bi-person-gear text-km-primary"></i> Profil &amp; MCP Anahtarı
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                            <button type="submit" class="dropdown-item rounded-2 text-danger d-flex align-items-center gap-2">
+                                                <i class="bi bi-box-arrow-right"></i> Çıkış Yap
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        }
+                        else
+                        {
+                            <a class="btn btn-km-outline rounded-pill px-3 py-1 fw-medium" asp-controller="Account" asp-action="Login">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap
+                            </a>
+                            <a class="btn btn-km-primary rounded-pill px-3 py-1 fw-medium" asp-controller="Account" asp-action="Register">
+                                <i class="bi bi-person-plus me-1"></i>Kayıt Ol
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="py-4">
+        <div class="container">
+            @{
+                var successMessage = (TempData["Success"] ?? TempData["SuccessMessage"]) as string;
+                var infoMessage = (TempData["Info"] ?? TempData["InfoMessage"]) as string;
+                var errorMessage = (TempData["Error"] ?? TempData["ErrorMessage"]) as string;
+            }
+            @if (!string.IsNullOrWhiteSpace(successMessage))
+            {
+                <div class="alert alert-success alert-dismissible fade show rounded-3 border-0 shadow-sm d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-check-circle-fill fs-5"></i>
+                    <span>@successMessage</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(infoMessage))
+            {
+                <div class="alert alert-info alert-dismissible fade show rounded-3 border-0 shadow-sm d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-info-circle-fill fs-5"></i>
+                    <span>@infoMessage</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                    <span>@errorMessage</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+
+            @RenderBody()
+        </div>
+    </main>
+
+    <footer class="km-footer py-4 mt-5">
+        <div class="container">
+            <div class="row gy-3 align-items-center">
+                <div class="col-md-5">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="km-brand-mark" style="width: 30px; height: 30px; font-size: 0.9rem;">
+                            <i class="bi bi-heart-pulse-fill"></i>
+                        </span>
+                        <span class="fw-bold text-dark">Klinik M Veteriner Kliniği</span>
+                    </div>
+                    <p class="small mb-0">
+                        Evcil dostlarınız için modern muayene, aşı takibi ve dijital randevu yönetim platformu.
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-center">
+                    <div class="d-flex justify-content-md-center gap-3 small">
+                        <a asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                        <a href="/#hizmetler">Hizmetler</a>
+                        <a asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+                    </div>
+                </div>
+                <div class="col-md-3 text-md-end small">
+                    &copy; @DateTime.Now.Year Klinik M &middot; Sakarya
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

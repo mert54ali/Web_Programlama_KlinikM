@@ -1,0 +1,167 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profil & MCP Erişim Anahtarı";
+
+    string RoleDisplay(string role) => role switch
+    {
+        RoleNames.Admin => "Yönetici (Admin)",
+        RoleNames.Veteriner => "Veteriner Hekim",
+        RoleNames.Uye => "Üye (Hayvan Sahibi)",
+        _ => role
+    };
+}
+
+<div class="mb-4">
+    <span class="text-km-primary fw-semibold small text-uppercase">Hesap Ayarları</span>
+    <h1 class="h2 fw-bold mb-1">Profilim &amp; MCP Erişim Anahtarı</h1>
+    <p class="text-muted mb-0">Kullanıcı bilgilerinizi görüntüleyin ve yapay zekâ asistanı entegrasyon anahtarınızı yönetin.</p>
+</div>
+
+<div class="row g-4">
+    @* Kullanıcı Profil Bilgileri Kartı *@
+    <div class="col-lg-5">
+        <div class="km-card p-4 h-100">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="km-icon-badge" style="width: 58px; height: 58px; font-size: 1.6rem;">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <div>
+                    <h2 class="h5 fw-bold mb-1">@Model.FullName</h2>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var role in Model.Roles)
+                        {
+                            <span class="km-role-badge">@RoleDisplay(role)</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-3 small">
+                <div class="p-3 rounded-3 bg-light">
+                    <div class="text-muted mb-1"><i class="bi bi-person me-1"></i>Ad Soyad</div>
+                    <div class="fw-semibold text-dark">@Model.FullName</div>
+                </div>
+                <div class="p-3 rounded-3 bg-light">
+                    <div class="text-muted mb-1"><i class="bi bi-envelope me-1"></i>E-posta Adresi</div>
+                    <div class="fw-semibold text-dark">@Model.Email</div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.PhoneNumber))
+                {
+                    <div class="p-3 rounded-3 bg-light">
+                        <div class="text-muted mb-1"><i class="bi bi-telephone me-1"></i>Telefon</div>
+                        <div class="fw-semibold text-dark">@Model.PhoneNumber</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* Yapay Zekâ Asistanı (MCP) Erişim Anahtarı Kartı *@
+    <div class="col-lg-7">
+        <div class="km-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="km-icon-badge">
+                        <i class="bi bi-key-fill"></i>
+                    </div>
+                    <div>
+                        <h2 class="h5 fw-bold mb-0">Yapay Zekâ Asistanı (MCP) Erişim Anahtarı</h2>
+                        <span class="text-muted small">Kişisel ve benzersiz 256-bit güvenlik anahtarınız</span>
+                    </div>
+                </div>
+
+                <label for="mcpApiKeyInput" class="form-label fw-medium small text-muted">MCP API Anahtarınız</label>
+                <div class="input-group mb-3">
+                    <input type="password"
+                           id="mcpApiKeyInput"
+                           class="form-control font-monospace bg-light"
+                           value="@Model.McpApiKey"
+                           readonly
+                           aria-label="MCP Erişim Anahtarı" />
+                    <button type="button" id="toggleMcpKeyBtn" class="btn btn-outline-secondary" title="Göster / Gizle">
+                        <i class="bi bi-eye" id="toggleMcpKeyIcon"></i>
+                        <span class="ms-1 d-none d-sm-inline" id="toggleMcpKeyText">Göster</span>
+                    </button>
+                    <button type="button" id="copyMcpKeyBtn" class="btn btn-km-outline" title="Panoya Kopyala">
+                        <i class="bi bi-clipboard" id="copyMcpKeyIcon"></i>
+                        <span class="ms-1" id="copyMcpKeyText">Kopyala</span>
+                    </button>
+                </div>
+
+                <div class="alert bg-km-soft border text-dark small mb-4 d-flex align-items-start gap-2">
+                    <i class="bi bi-robot text-km-primary fs-5 mt-1"></i>
+                    <div>
+                        <div class="mb-1">
+                            <strong>MCP Sunucu Adresi:</strong>
+                            <code>@($"{Context.Request.Scheme}://{Context.Request.Host}/mcp")</code>
+                        </div>
+                        <span>
+                            MCP istemcinizden <code>/mcp</code> adresine bağlanırken kimlik doğrulaması için
+                            bu anahtarı <code>X-Mcp-Api-Key</code> (veya <code>Authorization: Bearer</code>) HTTP başlığıyla gönderiniz.
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="small text-muted">
+                    <i class="bi bi-shield-lock text-km-primary me-1"></i>Anahtarınızı kimseyle paylaşmayın.
+                </span>
+                <form asp-action="RegenerateMcpKey" method="post" class="m-0"
+                      onsubmit="return confirm('Yeni bir MCP erişim anahtarı üretmek istediğinize emin misiniz? Eski anahtarınız hemen geçersiz olacaktır.');">
+                    <button type="submit" class="btn btn-outline-danger rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-arrow-repeat me-1"></i>Yeni Anahtar Üret
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const keyInput = document.getElementById('mcpApiKeyInput');
+            const toggleBtn = document.getElementById('toggleMcpKeyBtn');
+            const toggleIcon = document.getElementById('toggleMcpKeyIcon');
+            const toggleText = document.getElementById('toggleMcpKeyText');
+            const copyBtn = document.getElementById('copyMcpKeyBtn');
+            const copyIcon = document.getElementById('copyMcpKeyIcon');
+            const copyText = document.getElementById('copyMcpKeyText');
+
+            if (toggleBtn && keyInput) {
+                toggleBtn.addEventListener('click', function () {
+                    const isHidden = keyInput.type === 'password';
+                    keyInput.type = isHidden ? 'text' : 'password';
+                    toggleIcon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+                    toggleText.textContent = isHidden ? 'Gizle' : 'Göster';
+                });
+            }
+
+            if (copyBtn && keyInput) {
+                copyBtn.addEventListener('click', async function () {
+                    const value = keyInput.value;
+                    try {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            await navigator.clipboard.writeText(value);
+                        } else {
+                            const prevType = keyInput.type;
+                            keyInput.type = 'text';
+                            keyInput.select();
+                            document.execCommand('copy');
+                            keyInput.type = prevType;
+                        }
+                        copyIcon.className = 'bi bi-check2';
+                        copyText.textContent = 'Kopyalandı!';
+                        setTimeout(function () {
+                            copyIcon.className = 'bi bi-clipboard';
+                            copyText.textContent = 'Kopyala';
+                        }, 2000);
+                    } catch (e) {
+                        copyText.textContent = 'Kopyalanamadı';
+                    }
+                });
+            }
+        })();
+    </script>
+}

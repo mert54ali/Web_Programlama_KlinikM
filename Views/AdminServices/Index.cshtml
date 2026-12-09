@@ -1,0 +1,116 @@
+@model List<ServiceDto>
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Hizmet Yönetimi";
+    ViewData["Subtitle"] = "Klinik M tarafından sunulan tüm veterinerlik hizmetleri";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div class="text-muted small">Toplam <strong>@Model.Count</strong> hizmet listeleniyor.</div>
+    <a asp-action="Create" class="btn btn-km-primary rounded-pill px-4 fw-semibold">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Hizmet Ekle
+    </a>
+</div>
+
+<div class="km-panel-card overflow-hidden">
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover km-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Hizmet Adı</th>
+                        <th>Açıklama</th>
+                        <th class="text-nowrap">Süre</th>
+                        <th class="text-nowrap">Ücret</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-dark">@item.Name</td>
+                            <td class="text-muted small" style="max-width: 340px;">@item.Description</td>
+                            <td class="text-nowrap"><span class="badge bg-light text-dark border">@item.DurationMinutes dk</span></td>
+                            <td class="text-nowrap fw-semibold text-km-primary">@item.Price.ToString("N0") ₺</td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">Pasif</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary me-1" title="Düzenle">
+                                    <i class="bi bi-pencil-square"></i> Düzenle
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteServiceModal"
+                                        data-id="@item.Id"
+                                        data-name="@item.Name">
+                                    <i class="bi bi-trash"></i> Sil
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-clipboard2-x fs-1 d-block mb-2 opacity-50"></i>
+            Henüz kayıtlı hizmet bulunmuyor.
+        </div>
+    }
+</div>
+
+@* Silme Onay Modalı *@
+<div class="modal fade" id="deleteServiceModal" tabindex="-1" aria-labelledby="deleteServiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="deleteServiceModalLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Hizmeti Sil
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">
+                    <strong id="deleteServiceName"></strong> hizmetini silmek istediğinize emin misiniz?
+                    Bu hizmete bağlı randevular varsa silme işlemi engellenecektir.
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="deleteServiceForm" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const deleteServiceModal = document.getElementById('deleteServiceModal');
+        if (deleteServiceModal) {
+            deleteServiceModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const id = button.getAttribute('data-id');
+                const name = button.getAttribute('data-name');
+                document.getElementById('deleteServiceName').textContent = name;
+                document.getElementById('deleteServiceForm').action = `/Admin/Services/Delete/${id}`;
+            });
+        }
+    </script>
+}

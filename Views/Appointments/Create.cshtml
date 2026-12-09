@@ -1,0 +1,344 @@
+@model AppointmentCreateViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var minDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <span class="text-km-primary fw-semibold small text-uppercase">Çevrimiçi Randevu</span>
+        <h1 class="h2 fw-bold mb-1">Yeni Randevu Al</h1>
+        <p class="text-muted mb-0">Evcil hayvanınızı, hizmeti ve tarihi seçin; müsait hekim ve saatleri anında görüntüleyin.</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-light border rounded-pill px-4">
+            <i class="bi bi-calendar-event me-1"></i>Randevularım
+        </a>
+    </div>
+</div>
+
+@if (!Model.Pets.Any())
+{
+    <div class="km-card p-5 text-center">
+        <div class="km-icon-badge mx-auto mb-3" style="width: 68px; height: 68px; font-size: 2rem;">
+            <i class="bi bi-exclamation-circle"></i>
+        </div>
+        <h2 class="h4 fw-bold mb-2">Önce Evcil Hayvanınızı Kaydedin</h2>
+        <p class="text-muted mb-4">
+            Randevu oluşturabilmek için hesabınızda en az bir evcil hayvan kaydı bulunması gerekmektedir.
+        </p>
+        <a asp-controller="Pets" asp-action="Create" class="btn btn-km-primary rounded-pill px-4 fw-semibold">
+            <i class="bi bi-plus-lg me-1"></i>Evcil Hayvan Ekle
+        </a>
+    </div>
+}
+else
+{
+    <form asp-action="Create" method="post" id="appointmentForm" novalidate>
+        <input type="hidden" asp-for="VeterinarianId" id="VeterinarianId" />
+        <input type="hidden" asp-for="SelectedTime" id="SelectedTime" />
+
+        <div asp-validation-summary="All" class="alert alert-danger py-2 small" role="alert"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                @* Adım 1: Hayvan, Hizmet ve Tarih Seçimi *@
+                <div class="km-card p-4 mb-4">
+                    <h2 class="h5 fw-bold mb-3">
+                        <span class="badge bg-km-soft text-km-primary border rounded-pill me-2">1</span>
+                        Randevu Bilgileri
+                    </h2>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="PetId" class="form-label fw-medium"></label>
+                            <select asp-for="PetId" id="petSelect" class="form-select">
+                                <option value="">-- Evcil Hayvan Seçiniz --</option>
+                                @foreach (var pet in Model.Pets)
+                                {
+                                    <option value="@pet.Id" data-pet-name="@pet.Name (@pet.Species)">
+                                        @pet.Name (@pet.Species - @pet.Breed)
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="PetId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="SelectedDate" class="form-label fw-medium"></label>
+                            <input asp-for="SelectedDate" id="dateInput" type="date" asp-format="{0:yyyy-MM-dd}" min="@minDate" class="form-control" />
+                            <span asp-validation-for="SelectedDate" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="ServiceId" class="form-label fw-medium"></label>
+                            <select asp-for="ServiceId" id="serviceSelect" class="form-select">
+                                <option value="">-- Hizmet Seçiniz --</option>
+                                @foreach (var svc in Model.Services)
+                                {
+                                    <option value="@svc.Id"
+                                            data-service-name="@svc.Name"
+                                            data-duration="@svc.DurationMinutes"
+                                            data-price="@svc.Price.ToString("N0")">
+                                        @svc.Name — @svc.DurationMinutes dk · @svc.Price.ToString("N0") ₺
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="ServiceId" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+
+                @* Adım 2: Dinamik AJAX Uygun Hekim & Saat Seçimi *@
+                <div class="km-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <h2 class="h5 fw-bold mb-0">
+                            <span class="badge bg-km-soft text-km-primary border rounded-pill me-2">2</span>
+                            Uygun Veteriner Hekim ve Saat Seçimi
+                        </h2>
+                        <span class="text-muted small">
+                            <i class="bi bi-lightning-charge text-km-accent me-1"></i>Anlık müsaitlik kontrolü
+                        </span>
+                    </div>
+
+                    <div id="slotsLoading" class="text-center py-4 d-none">
+                        <div class="spinner-border text-km-primary" role="status"></div>
+                        <div class="small text-muted mt-2">Uygun veteriner hekim ve saatler sorgulanıyor...</div>
+                    </div>
+
+                    <div id="slotsContainer">
+                        <div class="alert alert-light border text-muted small mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-info-circle text-km-primary fs-5"></i>
+                            <span>Müsait hekimleri ve boş saatleri görmek için yukarıdan <strong>hizmet</strong> ve <strong>tarih</strong> seçiniz.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* Sağ Panel: Seçim Özeti & Randevu Oluştur *@
+            <div class="col-lg-4">
+                <div class="km-card p-4 sticky-top" style="top: 88px;">
+                    <h2 class="h5 fw-bold mb-3">
+                        <i class="bi bi-receipt-cutoff text-km-primary me-2"></i>Randevu Özeti
+                    </h2>
+
+                    <div class="d-grid gap-2 small mb-4">
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Evcil Hayvan</span>
+                            <strong id="summaryPet" class="text-end text-dark">Seçilmedi</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Hizmet</span>
+                            <strong id="summaryService" class="text-end text-dark">Seçilmedi</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Veteriner Hekim</span>
+                            <strong id="summaryVet" class="text-end text-dark">Seçilmedi</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Tarih &amp; Saat</span>
+                            <strong id="summaryDateTime" class="text-end text-dark">Seçilmedi</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span class="text-muted">Süre</span>
+                            <strong id="summaryDuration" class="text-end text-dark">—</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2">
+                            <span class="fw-semibold text-dark">Tahmini Ücret</span>
+                            <span id="summaryPrice" class="km-price-pill">—</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitAppointmentBtn" class="btn btn-km-primary w-100 py-2 fw-semibold" disabled>
+                        <i class="bi bi-calendar2-check me-1"></i>Randevu Oluştur
+                    </button>
+                    <p class="text-muted text-center mt-2 mb-0" style="font-size: 0.78rem;">
+                        Randevunuz oluşturulduktan sonra hekim onayına sunulur.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function ($) {
+            const $petSelect = $('#petSelect');
+            const $serviceSelect = $('#serviceSelect');
+            const $dateInput = $('#dateInput');
+            const $vetIdInput = $('#VeterinarianId');
+            const $timeInput = $('#SelectedTime');
+            const $slotsLoading = $('#slotsLoading');
+            const $slotsContainer = $('#slotsContainer');
+            const $submitBtn = $('#submitAppointmentBtn');
+
+            let selectedVetDisplay = '';
+
+            function formatTurkishDate(isoDate) {
+                if (!isoDate) return '';
+                const parts = isoDate.split('-');
+                return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : isoDate;
+            }
+
+            function updateSummary() {
+                const $selectedPet = $petSelect.find(':selected');
+                const petId = $petSelect.val();
+                $('#summaryPet').text(petId ? ($selectedPet.data('pet-name') || $selectedPet.text()) : 'Seçilmedi');
+
+                const $selectedService = $serviceSelect.find(':selected');
+                const serviceId = $serviceSelect.val();
+                if (serviceId) {
+                    $('#summaryService').text($selectedService.data('service-name'));
+                    $('#summaryDuration').text(`${$selectedService.data('duration')} dakika`);
+                    $('#summaryPrice').text(`${$selectedService.data('price')} ₺`);
+                } else {
+                    $('#summaryService').text('Seçilmedi');
+                    $('#summaryDuration').text('—');
+                    $('#summaryPrice').text('—');
+                }
+
+                const vetId = parseInt($vetIdInput.val(), 10) || 0;
+                const time = $timeInput.val();
+                const dateVal = $dateInput.val();
+
+                $('#summaryVet').text(vetId > 0 && selectedVetDisplay ? selectedVetDisplay : 'Seçilmedi');
+                $('#summaryDateTime').text(time && dateVal ? `${formatTurkishDate(dateVal)} · ${time}` : 'Seçilmedi');
+
+                const ready = Boolean(petId) && Boolean(serviceId) && Boolean(dateVal) && vetId > 0 && Boolean(time);
+                $submitBtn.prop('disabled', !ready);
+            }
+
+            function clearSlotSelection() {
+                $vetIdInput.val('');
+                $timeInput.val('');
+                selectedVetDisplay = '';
+                updateSummary();
+            }
+
+            function renderSlots(slots) {
+                if (!slots || slots.length === 0) {
+                    $slotsContainer.html(`
+                        <div class="alert alert-warning border-0 rounded-3 mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-calendar-x fs-5"></i>
+                            <span>Seçtiğiniz hizmet ve tarih için uygun veteriner hekim veya boş randevu saati bulunamadı. Lütfen başka bir tarih seçiniz.</span>
+                        </div>
+                    `);
+                    return;
+                }
+
+                const initialVetId = parseInt($vetIdInput.val(), 10) || 0;
+                const initialTime = $timeInput.val();
+                let html = '<div class="d-grid gap-3">';
+
+                slots.forEach(function (vet) {
+                    const fullTitle = `${vet.veterinarianTitle} ${vet.veterinarianFullName}`;
+                    const times = vet.formattedStartTimes || vet.availableStartTimes || [];
+                    html += `
+                        <div class="border rounded-3 p-3 bg-light bg-opacity-50">
+                            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="km-icon-badge" style="width: 38px; height: 38px; font-size: 1rem;">
+                                        <i class="bi bi-person-badge"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold text-dark">${$('<div>').text(fullTitle).html()}</div>
+                                        <small class="text-muted">${times.length} uygun saat</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                    `;
+
+                    times.forEach(function (t) {
+                        const isSelected = (initialVetId === vet.veterinarianId && initialTime === t);
+                        if (isSelected) {
+                            selectedVetDisplay = fullTitle;
+                        }
+                        const btnClass = isSelected ? 'btn-success text-white' : 'btn-outline-success';
+                        html += `
+                            <button type="button"
+                                    class="btn btn-sm ${btnClass} rounded-pill px-3 fw-semibold km-slot-btn"
+                                    data-vet-id="${vet.veterinarianId}"
+                                    data-vet-name="${$('<div>').text(fullTitle).html()}"
+                                    data-time="${t}">
+                                <i class="bi bi-clock me-1"></i>${t}
+                            </button>
+                        `;
+                    });
+
+                    html += '</div></div>';
+                });
+
+                html += '</div>';
+                $slotsContainer.html(html);
+                updateSummary();
+            }
+
+            function fetchAvailableSlots(preserveSelection) {
+                const serviceId = $serviceSelect.val();
+                const dateVal = $dateInput.val();
+
+                if (!preserveSelection) {
+                    clearSlotSelection();
+                }
+
+                if (!serviceId || !dateVal) {
+                    $slotsContainer.html(`
+                        <div class="alert alert-light border text-muted small mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-info-circle text-km-primary fs-5"></i>
+                            <span>Müsait hekimleri ve boş saatleri görmek için yukarıdan <strong>hizmet</strong> ve <strong>tarih</strong> seçiniz.</span>
+                        </div>
+                    `);
+                    updateSummary();
+                    return;
+                }
+
+                $slotsLoading.removeClass('d-none');
+                $slotsContainer.addClass('d-none');
+
+                $.ajax({
+                    url: '/api/appointments/available',
+                    method: 'GET',
+                    data: { serviceId: serviceId, date: dateVal },
+                    dataType: 'json'
+                }).done(function (slots) {
+                    if (Array.isArray(slots)) {
+                        renderSlots(slots);
+                    } else {
+                        $slotsContainer.html('<div class="alert alert-warning border-0 rounded-3 mb-0">Uygun saatler alınamadı.</div>');
+                    }
+                }).fail(function (jqXHR) {
+                    const msg = (jqXHR.responseJSON && (jqXHR.responseJSON.error || jqXHR.responseJSON.message || jqXHR.responseJSON.title))
+                        || 'Uygun saatler sorgulanırken bir hata oluştu.';
+                    $slotsContainer.html(`<div class="alert alert-danger border-0 rounded-3 mb-0">${$('<div>').text(msg).html()}</div>`);
+                }).always(function () {
+                    $slotsLoading.addClass('d-none');
+                    $slotsContainer.removeClass('d-none');
+                });
+            }
+
+            $petSelect.on('change', updateSummary);
+            $serviceSelect.on('change', function () { fetchAvailableSlots(false); });
+            $dateInput.on('change', function () { fetchAvailableSlots(false); });
+
+            $slotsContainer.on('click', '.km-slot-btn', function () {
+                const $btn = $(this);
+                $('.km-slot-btn').removeClass('btn-success text-white').addClass('btn-outline-success');
+                $btn.removeClass('btn-outline-success').addClass('btn-success text-white');
+
+                $vetIdInput.val($btn.data('vet-id'));
+                $timeInput.val($btn.data('time'));
+                selectedVetDisplay = $btn.data('vet-name');
+                updateSummary();
+            });
+
+            // Sayfa ilk yüklendiğinde (veya POST hatası sonrası dönüşte) hizmet & tarih doluysa slotları getir.
+            updateSummary();
+            if ($serviceSelect.val() && $dateInput.val()) {
+                fetchAvailableSlots(true);
+            }
+        })(jQuery);
+    </script>
+}

@@ -1,0 +1,241 @@
+@model ReportFilterViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Gelir & Randevu Raporu";
+    ViewData["Subtitle"] = "Hizmet türüne göre randevu dağılımı ve ciro analizi";
+
+    var queryParts = new List<string>();
+    if (Model.StartDate.HasValue) queryParts.Add($"startDate={Model.StartDate.Value:yyyy-MM-dd}");
+    if (Model.EndDate.HasValue) queryParts.Add($"endDate={Model.EndDate.Value:yyyy-MM-dd}");
+    var apiReportUrl = "/api/reports/revenue" + (queryParts.Count > 0 ? "?" + string.Join("&", queryParts) : string.Empty);
+}
+
+@* Tarih Aralığı Filtresi *@
+<div class="km-panel-card p-4 mb-4">
+    <form asp-action="Index" method="get" id="reportFilterForm" class="row g-3 align-items-end">
+        <div class="col-sm-6 col-md-4">
+            <label asp-for="StartDate" class="form-label fw-medium small"></label>
+            <input asp-for="StartDate" id="reportStartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-md-4">
+            <label asp-for="EndDate" class="form-label fw-medium small"></label>
+            <input asp-for="EndDate" id="reportEndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-km-primary flex-grow-1 fw-semibold">
+                <i class="bi bi-funnel me-1"></i>Filtrele
+            </button>
+            <a asp-action="Index" class="btn btn-light border">Temizle</a>
+        </div>
+    </form>
+</div>
+
+<div id="apiReportError" class="alert alert-danger rounded-3 border-0 shadow-sm d-none mb-4" role="alert"></div>
+
+@* Özet Toplam Kartları *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card">
+            <div class="text-muted small fw-medium mb-1">Toplam Randevu</div>
+            <div class="h3 fw-bold mb-0" id="statTotalAppointments">@Model.TotalAppointments</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card">
+            <div class="text-muted small fw-medium mb-1">Onaylanan</div>
+            <div class="h3 fw-bold text-success mb-0" id="statTotalApproved">@Model.TotalApproved</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card">
+            <div class="text-muted small fw-medium mb-1">Tamamlanan</div>
+            <div class="h3 fw-bold text-info-emphasis mb-0" id="statTotalCompleted">@Model.TotalCompleted</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card">
+            <div class="text-muted small fw-medium mb-1">Toplam Ciro</div>
+            <div class="h3 fw-bold text-km-primary mb-0" id="statGrandRevenue">@Model.GrandTotalRevenue.ToString("N0") ₺</div>
+            <div class="text-muted" style="font-size: 0.75rem;">Onaylandı + Tamamlandı</div>
+        </div>
+    </div>
+</div>
+
+@* Hizmet Bazlı Detay Tablosu *@
+<div class="km-panel-card overflow-hidden">
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h2 class="h5 fw-bold mb-0">Hizmet Türüne Göre Randevu ve Ciro Dağılımı</h2>
+        <div class="d-flex gap-2">
+            <button type="button" id="refreshReportApiBtn" class="btn btn-sm btn-km-outline rounded-pill px-3">
+                <i class="bi bi-arrow-clockwise me-1"></i>API ile Yenile
+            </button>
+            <a href="@apiReportUrl" id="viewJsonReportLink" target="_blank" class="btn btn-sm btn-light border rounded-pill px-3">
+                <i class="bi bi-filetype-json me-1 text-km-primary"></i>JSON Raporu Görüntüle
+            </a>
+        </div>
+    </div>
+
+    <div id="reportTableWrapper">
+        @if (Model.Rows.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover km-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Hizmet Adı</th>
+                            <th class="text-center">Toplam Randevu</th>
+                            <th class="text-center">Onaylanan</th>
+                            <th class="text-center">Tamamlanan</th>
+                            <th class="text-end">Toplam Ciro</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                <td class="fw-semibold text-dark">@row.ServiceName</td>
+                                <td class="text-center">@row.TotalAppointmentCount</td>
+                                <td class="text-center">
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
+                                        @row.ApprovedAppointmentCount
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">
+                                        @row.CompletedAppointmentCount
+                                    </span>
+                                </td>
+                                <td class="text-end fw-bold text-km-primary">@row.TotalRevenue.ToString("N0") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td>Genel Toplam</td>
+                            <td class="text-center">@Model.TotalAppointments</td>
+                            <td class="text-center">@Model.TotalApproved</td>
+                            <td class="text-center">@Model.TotalCompleted</td>
+                            <td class="text-end text-km-primary">@Model.GrandTotalRevenue.ToString("N0") ₺</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-bar-chart fs-1 d-block mb-2 opacity-50"></i>
+                Seçili kriterlere uygun randevu / gelir verisi bulunamadı.
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const refreshBtn = document.getElementById('refreshReportApiBtn');
+            const jsonLink = document.getElementById('viewJsonReportLink');
+            const startInput = document.getElementById('reportStartDate');
+            const endInput = document.getElementById('reportEndDate');
+            const errorBox = document.getElementById('apiReportError');
+            const tableWrapper = document.getElementById('reportTableWrapper');
+
+            function buildApiUrl() {
+                const params = new URLSearchParams();
+                if (startInput && startInput.value) params.set('startDate', startInput.value);
+                if (endInput && endInput.value) params.set('endDate', endInput.value);
+                const qs = params.toString();
+                return '/api/reports/revenue' + (qs ? '?' + qs : '');
+            }
+
+            function formatTry(val) {
+                return Number(val || 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' ₺';
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str ?? '';
+                return div.innerHTML;
+            }
+
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', async function () {
+                    const url = buildApiUrl();
+                    if (jsonLink) jsonLink.href = url;
+                    errorBox.classList.add('d-none');
+                    refreshBtn.disabled = true;
+
+                    try {
+                        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            errorBox.textContent = data.error || 'Rapor API üzerinden yenilenemedi.';
+                            errorBox.classList.remove('d-none');
+                            return;
+                        }
+
+                        const rows = Array.isArray(data) ? data : [];
+                        const totalAppt = rows.reduce((s, r) => s + (r.totalAppointmentCount || 0), 0);
+                        const totalAppr = rows.reduce((s, r) => s + (r.approvedAppointmentCount || 0), 0);
+                        const totalComp = rows.reduce((s, r) => s + (r.completedAppointmentCount || 0), 0);
+                        const grandRev = rows.reduce((s, r) => s + Number(r.totalRevenue || 0), 0);
+
+                        document.getElementById('statTotalAppointments').textContent = totalAppt;
+                        document.getElementById('statTotalApproved').textContent = totalAppr;
+                        document.getElementById('statTotalCompleted').textContent = totalComp;
+                        document.getElementById('statGrandRevenue').textContent = formatTry(grandRev);
+
+                        if (rows.length === 0) {
+                            tableWrapper.innerHTML = `
+                                <div class="text-center py-5 text-muted">
+                                    <i class="bi bi-bar-chart fs-1 d-block mb-2 opacity-50"></i>
+                                    Seçili kriterlere uygun randevu / gelir verisi bulunamadı.
+                                </div>`;
+                            return;
+                        }
+
+                        let bodyHtml = rows.map(r => `
+                            <tr>
+                                <td class="fw-semibold text-dark">${escapeHtml(r.serviceName)}</td>
+                                <td class="text-center">${r.totalAppointmentCount}</td>
+                                <td class="text-center"><span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">${r.approvedAppointmentCount}</span></td>
+                                <td class="text-center"><span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">${r.completedAppointmentCount}</span></td>
+                                <td class="text-end fw-bold text-km-primary">${formatTry(r.totalRevenue)}</td>
+                            </tr>`).join('');
+
+                        tableWrapper.innerHTML = `
+                            <div class="table-responsive">
+                                <table class="table table-hover km-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Hizmet Adı</th>
+                                            <th class="text-center">Toplam Randevu</th>
+                                            <th class="text-center">Onaylanan</th>
+                                            <th class="text-center">Tamamlanan</th>
+                                            <th class="text-end">Toplam Ciro</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${bodyHtml}</tbody>
+                                    <tfoot class="table-light fw-bold">
+                                        <tr>
+                                            <td>Genel Toplam</td>
+                                            <td class="text-center">${totalAppt}</td>
+                                            <td class="text-center">${totalAppr}</td>
+                                            <td class="text-center">${totalComp}</td>
+                                            <td class="text-end text-km-primary">${formatTry(grandRev)}</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>`;
+                    } catch (err) {
+                        errorBox.textContent = 'API isteği sırasında beklenmeyen bir hata oluştu.';
+                        errorBox.classList.remove('d-none');
+                    } finally {
+                        refreshBtn.disabled = false;
+                    }
+                });
+            }
+        })();
+    </script>
+}

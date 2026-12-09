@@ -1,0 +1,88 @@
+@model VeterinarianEditViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Veteriner Hekim Düzenle";
+    ViewData["Subtitle"] = $"{Model.Title} {Model.FullName} profil ve hizmet atamaları";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="km-panel-card p-4 p-md-5">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate>
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="Email" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-medium"></label>
+                    <input value="@Model.Email" class="form-control bg-light" readonly />
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-5">
+                        <label asp-for="Title" class="form-label fw-medium"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-7">
+                        <label asp-for="FullName" class="form-label fw-medium"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Specialties" class="form-label fw-medium"></label>
+                    <input asp-for="Specialties" class="form-control" />
+                    <span asp-validation-for="Specialties" class="text-danger small"></span>
+                </div>
+
+                <hr class="my-4" />
+
+                <h2 class="h6 fw-bold text-km-primary text-uppercase mb-3">
+                    <i class="bi bi-clipboard2-check me-1"></i>Verebildiği Hizmetler
+                </h2>
+
+                <div class="row g-2 mb-4">
+                    @foreach (var svc in Model.AvailableServices)
+                    {
+                        <div class="col-md-6">
+                            <label class="d-flex align-items-start gap-2 p-3 border rounded-3 bg-light bg-opacity-50 w-100" style="cursor: pointer;">
+                                <input class="form-check-input mt-1"
+                                       type="checkbox"
+                                       name="SelectedServiceIds"
+                                       value="@svc.Id"
+                                       @(svc.IsSelected ? "checked" : null) />
+                                <span>
+                                    <span class="fw-semibold d-block small text-dark">@svc.Name</span>
+                                    <span class="text-muted" style="font-size: 0.78rem;">@svc.DurationMinutes dk &middot; @svc.Price.ToString("N0") ₺</span>
+                                </span>
+                            </label>
+                        </div>
+                    }
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label fw-medium"></label>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <a asp-action="Availabilities" asp-route-id="@Model.Id" class="btn btn-outline-success">
+                        <i class="bi bi-clock me-1"></i>Müsaitlik Saatlerini Yönet
+                    </a>
+                    <div class="d-flex gap-2">
+                        <a asp-action="Index" class="btn btn-light border px-4">Geri Dön</a>
+                        <button type="submit" class="btn btn-km-primary px-4 fw-semibold">
+                            <i class="bi bi-check2-circle me-1"></i>Değişiklikleri Kaydet
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

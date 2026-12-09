@@ -1,0 +1,138 @@
+@model List<VeterinarianDto>
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Veteriner Hekimler";
+    ViewData["Subtitle"] = "Hekim profilleri, hizmet atamaları ve haftalık müsaitlik yönetimi";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div class="text-muted small">Toplam <strong>@Model.Count</strong> veteriner hekim kayıtlı.</div>
+    <a asp-action="Create" class="btn btn-km-primary rounded-pill px-4 fw-semibold">
+        <i class="bi bi-person-plus me-1"></i>Yeni Veteriner Ekle
+    </a>
+</div>
+
+<div class="km-panel-card overflow-hidden">
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover km-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Hekim</th>
+                        <th>Uzmanlık</th>
+                        <th>Verebildiği Hizmetler</th>
+                        <th>Müsaitlik</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var vet in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold text-dark">@vet.Title @vet.FullName</div>
+                                <div class="text-muted small"><i class="bi bi-envelope me-1"></i>@vet.Email</div>
+                            </td>
+                            <td class="small text-muted" style="max-width: 240px;">@vet.Specialties</td>
+                            <td>
+                                @if (vet.Services.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var svc in vet.Services)
+                                        {
+                                            <span class="badge bg-km-soft text-km-primary border rounded-pill fw-medium">@svc.Name</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Atanmamış</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="badge bg-light text-dark border">@vet.Availabilities.Count aralık</span>
+                            </td>
+                            <td>
+                                @if (vet.IsActive)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle">Pasif</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Availabilities" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-success me-1" title="Müsaitlik Saatleri">
+                                    <i class="bi bi-clock"></i> Müsaitlik
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-primary me-1" title="Düzenle">
+                                    <i class="bi bi-pencil-square"></i> Düzenle
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteVetModal"
+                                        data-id="@vet.Id"
+                                        data-name="@vet.Title @vet.FullName">
+                                    <i class="bi bi-trash"></i> Sil
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-people fs-1 d-block mb-2 opacity-50"></i>
+            Henüz kayıtlı veteriner hekim bulunmuyor.
+        </div>
+    }
+</div>
+
+@* Silme Onay Modalı *@
+<div class="modal fade" id="deleteVetModal" tabindex="-1" aria-labelledby="deleteVetModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="deleteVetModalLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Veteriner Hekimi Sil
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">
+                    <strong id="deleteVetName"></strong> kaydını silmek istediğinize emin misiniz?
+                    Hekime bağlı randevular varsa silme işlemi engellenecektir.
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="deleteVetForm" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const deleteVetModal = document.getElementById('deleteVetModal');
+        if (deleteVetModal) {
+            deleteVetModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const id = button.getAttribute('data-id');
+                const name = button.getAttribute('data-name');
+                document.getElementById('deleteVetName').textContent = name;
+                document.getElementById('deleteVetForm').action = `/Admin/Veterinarians/Delete/${id}`;
+            });
+        }
+    </script>
+}

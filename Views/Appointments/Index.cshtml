@@ -1,0 +1,197 @@
+@model List<AppointmentDto>
+@{
+    ViewData["Title"] = "Randevularım";
+
+    string StatusBadgeClass(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Bekliyor => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+        AppointmentStatus.Onaylandi => "bg-success-subtle text-success border border-success-subtle",
+        AppointmentStatus.Tamamlandi => "bg-info-subtle text-info-emphasis border border-info-subtle",
+        AppointmentStatus.Reddedildi => "bg-danger-subtle text-danger border border-danger-subtle",
+        AppointmentStatus.Iptal => "bg-secondary-subtle text-secondary border border-secondary-subtle",
+        _ => "bg-light text-dark"
+    };
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <span class="text-km-primary fw-semibold small text-uppercase">Üye Paneli</span>
+        <h1 class="h2 fw-bold mb-1">Randevularım</h1>
+        <p class="text-muted mb-0">Aktif ve geçmiş tüm klinik randevularınızı ve muayene notlarınızı buradan takip edin.</p>
+    </div>
+    <div>
+        <a asp-action="Create" class="btn btn-km-primary rounded-pill px-4 fw-semibold">
+            <i class="bi bi-calendar-plus me-1"></i>Yeni Randevu Al
+        </a>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <div class="km-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover km-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Tarih / Saat</th>
+                        <th>Evcil Hayvan</th>
+                        <th>Hizmet &amp; Ücret</th>
+                        <th>Veteriner Hekim</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-nowrap">
+                                <div class="fw-semibold text-dark">@item.AppointmentDateTime.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted small">
+                                    <i class="bi bi-clock text-km-accent me-1"></i>
+                                    @item.AppointmentDateTime.ToString("HH:mm") - @item.EndDateTime.ToString("HH:mm")
+                                    (@item.DurationMinutes dk)
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.PetName</div>
+                                <div class="text-muted small">@item.PetSpecies</div>
+                            </td>
+                            <td class="text-nowrap">
+                                <div class="fw-medium">@item.ServiceName</div>
+                                <div class="text-km-primary fw-semibold small">@item.Price.ToString("N0") ₺</div>
+                            </td>
+                            <td class="small">@item.VeterinarianTitle @item.VeterinarianFullName</td>
+                            <td>
+                                <span class="badge rounded-pill @StatusBadgeClass(item.Status) px-3 py-2">
+                                    @item.StatusDisplay
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (item.Status == AppointmentStatus.Tamamlandi)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-info me-1"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#examNotesModal"
+                                            data-pet="@item.PetName"
+                                            data-service="@item.ServiceName"
+                                            data-vet="@item.VeterinarianTitle @item.VeterinarianFullName"
+                                            data-date="@item.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm")"
+                                            data-notes="@(string.IsNullOrWhiteSpace(item.ExaminationNotes) ? "Hekim tarafından muayene notu girilmemiştir." : item.ExaminationNotes)">
+                                        <i class="bi bi-journal-medical me-1"></i>Muayene Notu
+                                    </button>
+                                }
+
+                                @if (item.Status == AppointmentStatus.Bekliyor || item.Status == AppointmentStatus.Onaylandi)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#cancelAppointmentModal"
+                                            data-id="@item.Id"
+                                            data-info="@item.PetName · @item.ServiceName (@item.AppointmentDateTime.ToString("dd.MM.yyyy HH:mm"))">
+                                        <i class="bi bi-x-circle me-1"></i>İptal Et
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <div class="km-card p-5 text-center">
+        <div class="km-icon-badge mx-auto mb-3" style="width: 68px; height: 68px; font-size: 2rem;">
+            <i class="bi bi-calendar2-heart"></i>
+        </div>
+        <h2 class="h4 fw-bold mb-2">Henüz Randevunuz Bulunmuyor</h2>
+        <p class="text-muted mb-4">
+            Evcil dostunuz için uygun veteriner hekim ve saatleri anında görüntüleyip randevu alabilirsiniz.
+        </p>
+        <a asp-action="Create" class="btn btn-km-primary rounded-pill px-4 fw-semibold">
+            <i class="bi bi-calendar-plus me-1"></i>Hemen Randevu Al
+        </a>
+    </div>
+}
+
+@* Muayene Notu Görüntüleme Modalı *@
+<div class="modal fade" id="examNotesModal" tabindex="-1" aria-labelledby="examNotesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-km-primary" id="examNotesModalLabel">
+                    <i class="bi bi-journal-medical me-2"></i>Muayene Notu
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-3 rounded-3 bg-km-soft border mb-3 small">
+                    <div><strong>Evcil Hayvan:</strong> <span id="examModalPet"></span></div>
+                    <div><strong>Hizmet:</strong> <span id="examModalService"></span></div>
+                    <div><strong>Veteriner Hekim:</strong> <span id="examModalVet"></span></div>
+                    <div><strong>Tarih:</strong> <span id="examModalDate"></span></div>
+                </div>
+                <div class="p-3 rounded-3 bg-light border" id="examModalNotes" style="white-space: pre-wrap;"></div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-km-primary" data-bs-dismiss="modal">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* İptal Onay Modalı *@
+<div class="modal fade" id="cancelAppointmentModal" tabindex="-1" aria-labelledby="cancelAppointmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="cancelAppointmentModalLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Randevuyu İptal Et
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">
+                    <strong id="cancelAppointmentInfo"></strong> randevunuzu iptal etmek istediğinize emin misiniz?
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="cancelAppointmentForm" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Evet, İptal Et</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const examModal = document.getElementById('examNotesModal');
+        if (examModal) {
+            examModal.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                document.getElementById('examModalPet').textContent = btn.getAttribute('data-pet');
+                document.getElementById('examModalService').textContent = btn.getAttribute('data-service');
+                document.getElementById('examModalVet').textContent = btn.getAttribute('data-vet');
+                document.getElementById('examModalDate').textContent = btn.getAttribute('data-date');
+                document.getElementById('examModalNotes').textContent = btn.getAttribute('data-notes');
+            });
+        }
+
+        const cancelModal = document.getElementById('cancelAppointmentModal');
+        if (cancelModal) {
+            cancelModal.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                const id = btn.getAttribute('data-id');
+                document.getElementById('cancelAppointmentInfo').textContent = btn.getAttribute('data-info');
+                document.getElementById('cancelAppointmentForm').action = `/Appointments/Cancel/${id}`;
+            });
+        }
+    </script>
+}

@@ -1,0 +1,219 @@
+@model PetVaccineScheduleDto
+@{
+    ViewData["Title"] = $"{Model.PetName} — Aşı Takvimi";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+
+    string RemainingDaysBadge(DateOnly dueDate)
+    {
+        var days = dueDate.DayNumber - today.DayNumber;
+        if (days == 0) return "Bugün";
+        if (days == 1) return "Yarın";
+        return $"{days} gün kaldı";
+    }
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <div class="mb-2">
+            <a asp-controller="Pets" asp-action="Index" class="btn btn-sm btn-light border rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Evcil Hayvanlarıma Dön
+            </a>
+        </div>
+        <h1 class="h2 fw-bold mb-1">
+            <i class="bi bi-shield-check text-km-primary me-2"></i>@Model.PetName — Aşı Takvimi
+        </h1>
+        <p class="text-muted mb-0">@Model.Species &middot; @Model.Breed</p>
+    </div>
+    <div>
+        <a asp-action="Create" asp-route-petId="@Model.PetId" class="btn btn-km-primary rounded-pill px-4 fw-semibold">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Aşı Kaydı Ekle
+        </a>
+    </div>
+</div>
+
+@* Yaklaşan Aşılar Kartı *@
+<div class="km-card overflow-hidden mb-4">
+    <div class="p-4 border-bottom bg-km-soft d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2 class="h5 fw-bold text-km-primary mb-0">
+                <i class="bi bi-bell-fill me-2"></i>Yaklaşan Aşılar
+            </h2>
+            <small class="text-muted">Tekrar tarihi bugün veya ileri tarihli olan aşı hatırlatmaları</small>
+        </div>
+        <span class="badge bg-white text-km-primary border rounded-pill px-3 py-2 fw-semibold">
+            @Model.UpcomingVaccines.Count kayıt
+        </span>
+    </div>
+
+    @if (Model.UpcomingVaccines.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover km-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Aşı Adı</th>
+                        <th>Uygulama Tarihi</th>
+                        <th>Sonraki Hatırlatma</th>
+                        <th>Notlar</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model.UpcomingVaccines)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-dark">@v.VaccineName</td>
+                            <td>@v.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                            <td class="text-nowrap">
+                                @if (v.NextDueDate.HasValue)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                                        <i class="bi bi-calendar-event me-1"></i>@v.NextDueDate.Value.ToString("dd.MM.yyyy")
+                                    </span>
+                                    <span class="badge rounded-pill bg-km-soft text-km-primary border ms-1">
+                                        @RemainingDaysBadge(v.NextDueDate.Value)
+                                    </span>
+                                }
+                            </td>
+                            <td class="small text-muted" style="max-width: 280px;">@(v.Notes ?? "—")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary me-1">
+                                    <i class="bi bi-pencil-square"></i> Düzenle
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteMemberVaccineModal"
+                                        data-id="@v.Id"
+                                        data-name="@v.VaccineName">
+                                    <i class="bi bi-trash"></i> Sil
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="p-4 text-center text-muted small">
+            Yaklaşan aşı hatırlatması bulunmuyor.
+        </div>
+    }
+</div>
+
+@* Geçmiş Aşılar Kartı *@
+<div class="km-card overflow-hidden">
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2 class="h5 fw-bold mb-0">
+                <i class="bi bi-clock-history text-muted me-2"></i>Geçmiş Aşılar
+            </h2>
+            <small class="text-muted">Daha önce uygulanan veya tekrar tarihi geçmiş aşı kayıtları</small>
+        </div>
+        <span class="badge bg-light text-dark border rounded-pill px-3 py-2 fw-semibold">
+            @Model.PastVaccines.Count kayıt
+        </span>
+    </div>
+
+    @if (Model.PastVaccines.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover km-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Aşı Adı</th>
+                        <th>Uygulama Tarihi</th>
+                        <th>Sonraki Hatırlatma</th>
+                        <th>Notlar</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Model.PastVaccines)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-dark">@v.VaccineName</td>
+                            <td>@v.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                            <td class="text-nowrap">
+                                @if (v.NextDueDate.HasValue)
+                                {
+                                    <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">
+                                        <i class="bi bi-exclamation-circle me-1"></i>@v.NextDueDate.Value.ToString("dd.MM.yyyy") (Süresi Geçti)
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Belirtilmemiş</span>
+                                }
+                            </td>
+                            <td class="small text-muted" style="max-width: 280px;">@(v.Notes ?? "—")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary me-1">
+                                    <i class="bi bi-pencil-square"></i> Düzenle
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteMemberVaccineModal"
+                                        data-id="@v.Id"
+                                        data-name="@v.VaccineName">
+                                    <i class="bi bi-trash"></i> Sil
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="p-4 text-center text-muted small">
+            Henüz geçmiş aşı kaydı bulunmuyor.
+        </div>
+    }
+</div>
+
+@* Silme Onay Modalı *@
+<div class="modal fade" id="deleteMemberVaccineModal" tabindex="-1" aria-labelledby="deleteMemberVaccineModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="deleteMemberVaccineModalLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Aşı Kaydını Sil
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">
+                    <strong id="deleteMemberVaccineName"></strong> aşı kaydını silmek istediğinize emin misiniz?
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="deleteMemberVaccineForm" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="petId" value="@Model.PetId" />
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const deleteModal = document.getElementById('deleteMemberVaccineModal');
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                const id = btn.getAttribute('data-id');
+                const name = btn.getAttribute('data-name');
+                document.getElementById('deleteMemberVaccineName').textContent = name;
+                document.getElementById('deleteMemberVaccineForm').action = `/Vaccines/Delete/${id}`;
+            });
+        }
+    </script>
+}

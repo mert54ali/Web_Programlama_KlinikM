@@ -1,0 +1,55 @@
+@model VaccineFormViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Yeni Aşı Kaydı Ekle";
+    ViewData["Subtitle"] = $"{Model.PetName} ({Model.OwnerFullName}) için aşı kaydı oluşturun";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="km-panel-card p-4 p-md-5">
+            <form asp-action="Create" asp-route-petId="@Model.PetId" method="post" novalidate>
+                <input type="hidden" asp-for="PetId" />
+                <input type="hidden" asp-for="PetName" />
+                <input type="hidden" asp-for="OwnerFullName" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="VaccineName" class="form-label fw-medium"></label>
+                    <input asp-for="VaccineName" class="form-control" placeholder="Örn: Karma Aşı, Kuduz Aşısı, Lösemi Aşısı" />
+                    <span asp-validation-for="VaccineName" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="AdministeredDate" class="form-label fw-medium"></label>
+                        <input asp-for="AdministeredDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                        <span asp-validation-for="AdministeredDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="NextDueDate" class="form-label fw-medium"></label>
+                        <input asp-for="NextDueDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                        <span asp-validation-for="NextDueDate" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Notes" class="form-label fw-medium"></label>
+                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Uygulama notu, seri no veya takip bilgisi"></textarea>
+                    <span asp-validation-for="Notes" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="PetVaccines" asp-route-petId="@Model.PetId" class="btn btn-light border px-4">Geri Dön</a>
+                    <button type="submit" class="btn btn-km-primary px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Aşı Kaydını Ekle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

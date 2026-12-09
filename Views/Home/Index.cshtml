@@ -1,0 +1,220 @@
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+
+    string GetServiceIcon(string serviceName)
+    {
+        var lower = serviceName.ToLowerInvariant();
+        if (lower.Contains("muayene")) return "bi-heart-pulse";
+        if (lower.Contains("aşı") || lower.Contains("asi")) return "bi-shield-plus";
+        if (lower.Contains("diş") || lower.Contains("dis")) return "bi-stars";
+        if (lower.Contains("kısır") || lower.Contains("kisir")) return "bi-hospital";
+        if (lower.Contains("tıraş") || lower.Contains("tiras") || lower.Contains("bakım")) return "bi-scissors";
+        return "bi-clipboard2-pulse";
+    }
+}
+
+@* Hero Bölümü *@
+<section class="km-hero p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4 g-lg-5">
+        <div class="col-lg-7">
+            <div class="km-hero-pill mb-3">
+                <i class="bi bi-patch-check-fill text-km-accent"></i>
+                <span>@(Model.Clinic?.Name ?? "Klinik M") &middot; Modern Veteriner Kliniği</span>
+            </div>
+            <h1 class="display-5 fw-extrabold lh-sm mb-3 text-dark">
+                Minik Dostlarınız İçin <span class="text-km-primary">Güvenilir</span> ve <span class="text-km-accent">Modern</span> Bakım
+            </h1>
+            <p class="lead text-muted mb-4">
+                Uzman veteriner hekim kadromuzla genel muayene, aşı takibi, ağız sağlığı ve koruyucu bakım
+                hizmetlerini tek platformda kolayca planlayın ve takip edin.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a href="#hizmetler" class="btn btn-km-primary btn-lg rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-grid me-2"></i>Hizmetlerimizi İncele
+                    </a>
+                    <a href="#ekibimiz" class="btn btn-km-outline btn-lg rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-people me-2"></i>Veteriner Kadromuz
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-km-primary btn-lg rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-person-plus me-2"></i>Ücretsiz Kayıt Ol
+                    </a>
+                    <a href="#hizmetler" class="btn btn-km-outline btn-lg rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-arrow-down-circle me-2"></i>Hizmetleri İncele
+                    </a>
+                }
+            </div>
+        </div>
+
+        @* Klinik Çalışma Saatleri & İletişim Kartı *@
+        <div class="col-lg-5">
+            <div class="km-hero-card p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-clock-fill fs-4"></i>
+                        <h2 class="h5 fw-bold mb-0">Çalışma Saatlerimiz</h2>
+                    </div>
+                    <span class="badge bg-white text-km-primary rounded-pill px-3 py-2 fw-semibold">
+                        Pzt - Cmt
+                    </span>
+                </div>
+
+                @if (Model.Clinic is not null)
+                {
+                    <div class="d-grid gap-2">
+                        <div class="km-info-row d-flex align-items-center justify-content-between">
+                            <span class="small opacity-75">
+                                <i class="bi bi-sun me-1"></i>Klinik Saatleri
+                            </span>
+                            <span class="fw-bold fs-5">
+                                @Model.Clinic.OpeningTime.ToString("HH:mm") - @Model.Clinic.ClosingTime.ToString("HH:mm")
+                            </span>
+                        </div>
+                        <div class="km-info-row d-flex align-items-start gap-2">
+                            <i class="bi bi-geo-alt-fill mt-1"></i>
+                            <div class="small">
+                                <div class="opacity-75">Adres</div>
+                                <div class="fw-medium">@Model.Clinic.Address</div>
+                            </div>
+                        </div>
+                        <div class="km-info-row d-flex align-items-center justify-content-between">
+                            <span class="small opacity-75">
+                                <i class="bi bi-telephone-fill me-1"></i>Telefon
+                            </span>
+                            <span class="fw-semibold">@Model.Clinic.Phone</span>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <p class="small mb-0 opacity-75">Klinik çalışma bilgileri henüz tanımlanmamış.</p>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@* Klinik Öne Çıkan Bilgi Kartları *@
+<section class="mb-5">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="km-card p-4 h-100 d-flex align-items-start gap-3">
+                <div class="km-icon-badge flex-shrink-0">
+                    <i class="bi bi-calendar2-heart"></i>
+                </div>
+                <div>
+                    <h3 class="h6 fw-bold mb-1">Kolay Randevu Planlama</h3>
+                    <p class="text-muted small mb-0">
+                        Hekimlerin müsaitlik saatlerine göre beklemeden çevrimiçi randevu oluşturun.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="km-card p-4 h-100 d-flex align-items-start gap-3">
+                <div class="km-icon-badge flex-shrink-0">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+                <div>
+                    <h3 class="h6 fw-bold mb-1">Dijital Aşı Karnesi</h3>
+                    <p class="text-muted small mb-0">
+                        Evcil dostunuzun geçmiş aşılarını ve yaklaşan tekrar tarihlerini tek ekranda izleyin.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="km-card p-4 h-100 d-flex align-items-start gap-3">
+                <div class="km-icon-badge flex-shrink-0">
+                    <i class="bi bi-award"></i>
+                </div>
+                <div>
+                    <h3 class="h6 fw-bold mb-1">Uzman Hekim Kadrosu</h3>
+                    <p class="text-muted small mb-0">
+                        Dahiliye, cerrahi, diş sağlığı ve koruyucu hekimlikte deneyimli veteriner ekibi.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* Sunulan Hizmetler Bölümü *@
+<section id="hizmetler" class="mb-5 pt-2">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2">
+        <div>
+            <span class="text-km-primary fw-semibold small text-uppercase">Hizmet Kataloğumuz</span>
+            <h2 class="h2 fw-bold mb-1">Sunulan Veteriner Hizmetleri</h2>
+            <p class="text-muted mb-0">Kliniğimizde şeffaf süre ve ücret bilgisiyle sunduğumuz güncel işlemler.</p>
+        </div>
+        <span class="badge bg-km-soft text-km-primary border rounded-pill px-3 py-2 align-self-start align-self-md-auto">
+            <i class="bi bi-check2-circle me-1"></i>@Model.Services.Count Aktif Hizmet
+        </span>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var service in Model.Services)
+        {
+            <div class="col">
+                <div class="km-card p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="km-icon-badge">
+                            <i class="bi @GetServiceIcon(service.Name)"></i>
+                        </div>
+                        <span class="km-price-pill">@service.Price.ToString("N0") ₺</span>
+                    </div>
+
+                    <h3 class="h5 fw-bold mb-2">@service.Name</h3>
+                    <p class="text-muted small flex-grow-1 mb-4">@service.Description</p>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <span class="km-duration-badge">
+                            <i class="bi bi-clock me-1 text-km-accent"></i>Yaklaşık @service.DurationMinutes dk
+                        </span>
+                        <span class="small fw-semibold text-km-primary">
+                            <i class="bi bi-check-circle-fill me-1"></i>Aktif
+                        </span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@* Veteriner Hekimler Özeti *@
+@if (Model.Veterinarians.Any())
+{
+    <section id="ekibimiz" class="pt-2">
+        <div class="mb-4">
+            <span class="text-km-primary fw-semibold small text-uppercase">Uzman Kadromuz</span>
+            <h2 class="h2 fw-bold mb-1">Veteriner Hekimlerimiz</h2>
+            <p class="text-muted mb-0">Evcil dostlarınız için Pazartesi - Cumartesi 09:00 - 17:00 saatleri arasında hizmetinizdeyiz.</p>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 g-4">
+            @foreach (var vet in Model.Veterinarians)
+            {
+                <div class="col">
+                    <div class="km-card p-4 h-100 d-flex align-items-start gap-3">
+                        <div class="km-icon-badge flex-shrink-0">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                        <div>
+                            <span class="badge bg-km-soft text-km-primary border rounded-pill mb-2">@vet.Title</span>
+                            <h3 class="h5 fw-bold mb-1">@vet.FullName</h3>
+                            <p class="text-muted small mb-2">@vet.Specialties</p>
+                            <div class="small text-muted">
+                                <i class="bi bi-calendar-check text-km-accent me-1"></i>Pazartesi - Cumartesi &middot; 09:00 - 17:00
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}

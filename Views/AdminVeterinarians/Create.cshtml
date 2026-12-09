@@ -1,0 +1,99 @@
+@model VeterinarianCreateViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Yeni Veteriner Hekim Ekle";
+    ViewData["Subtitle"] = "Veteriner profili ve otomatik Veteriner rolünde giriş hesabı oluşturun";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="km-panel-card p-4 p-md-5">
+            <form asp-action="Create" method="post" novalidate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <h2 class="h6 fw-bold text-km-primary text-uppercase mb-3">
+                    <i class="bi bi-person-badge me-1"></i>Hekim Profil Bilgileri
+                </h2>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-5">
+                        <label asp-for="Title" class="form-label fw-medium"></label>
+                        <input asp-for="Title" class="form-control" placeholder="Örn: Uzm. Vet. Hek." />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-7">
+                        <label asp-for="FullName" class="form-label fw-medium"></label>
+                        <input asp-for="FullName" class="form-control" placeholder="Ad Soyad" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Specialties" class="form-label fw-medium"></label>
+                    <input asp-for="Specialties" class="form-control" placeholder="Örn: Dahiliye, Cerrahi, Aşı Takibi" />
+                    <span asp-validation-for="Specialties" class="text-danger small"></span>
+                </div>
+
+                <hr class="my-4" />
+
+                <h2 class="h6 fw-bold text-km-primary text-uppercase mb-3">
+                    <i class="bi bi-shield-lock me-1"></i>Sisteme Giriş Hesabı (Veteriner Rolü)
+                </h2>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label fw-medium"></label>
+                        <input asp-for="Email" class="form-control" placeholder="hekim@klinikm.com" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Password" class="form-label fw-medium"></label>
+                        <input asp-for="Password" class="form-control" placeholder="Boş bırakılırsa: sau" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <h2 class="h6 fw-bold text-km-primary text-uppercase mb-3">
+                    <i class="bi bi-clipboard2-check me-1"></i>Verebildiği Hizmetler
+                </h2>
+
+                <div class="row g-2 mb-4">
+                    @foreach (var svc in Model.AvailableServices)
+                    {
+                        <div class="col-md-6">
+                            <label class="d-flex align-items-start gap-2 p-3 border rounded-3 bg-light bg-opacity-50 w-100" style="cursor: pointer;">
+                                <input class="form-check-input mt-1"
+                                       type="checkbox"
+                                       name="SelectedServiceIds"
+                                       value="@svc.Id"
+                                       @(svc.IsSelected ? "checked" : null) />
+                                <span>
+                                    <span class="fw-semibold d-block small text-dark">@svc.Name</span>
+                                    <span class="text-muted" style="font-size: 0.78rem;">@svc.DurationMinutes dk &middot; @svc.Price.ToString("N0") ₺</span>
+                                </span>
+                            </label>
+                        </div>
+                    }
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label fw-medium"></label>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Index" class="btn btn-light border px-4">Geri Dön</a>
+                    <button type="submit" class="btn btn-km-primary px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Hekimi Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

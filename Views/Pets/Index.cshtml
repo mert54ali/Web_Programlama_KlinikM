@@ -1,0 +1,169 @@
+@model List<PetDto>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+
+    string FormatAge(DateOnly birthDate)
+    {
+        var totalMonths = (today.Year - birthDate.Year) * 12 + today.Month - birthDate.Month;
+        if (today.Day < birthDate.Day) totalMonths--;
+        if (totalMonths < 0) totalMonths = 0;
+
+        var years = totalMonths / 12;
+        var months = totalMonths % 12;
+
+        if (years == 0 && months == 0) return "1 aydan küçük";
+        if (years == 0) return $"{months} aylık";
+        if (months == 0) return $"{years} yaşında";
+        return $"{years} yaş {months} ay";
+    }
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <span class="text-km-primary fw-semibold small text-uppercase">Üye Paneli</span>
+        <h1 class="h2 fw-bold mb-1">Evcil Hayvanlarım</h1>
+        <p class="text-muted mb-0">Minik dostlarınızın profil bilgilerini ve aşı karnelerini buradan yönetin.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Appointments" asp-action="Create" class="btn btn-km-outline rounded-pill px-4 fw-semibold">
+            <i class="bi bi-calendar-plus me-1"></i>Randevu Al
+        </a>
+        <a asp-action="Create" class="btn btn-km-primary rounded-pill px-4 fw-semibold">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Hayvan Ekle
+        </a>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var pet in Model)
+        {
+            <div class="col">
+                <div class="km-card h-100 d-flex flex-column overflow-hidden">
+                    @if (!string.IsNullOrWhiteSpace(pet.PhotoPath))
+                    {
+                        <div class="position-relative" style="height: 210px; background-color: #f8fafc;">
+                            <img src="@pet.PhotoPath" alt="@pet.Name" class="w-100 h-100 object-fit-cover" />
+                            <span class="badge bg-white text-km-primary border shadow-sm rounded-pill position-absolute top-0 end-0 m-3 px-3 py-2 fw-semibold">
+                                @pet.Species
+                            </span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="position-relative d-flex flex-column align-items-center justify-content-center bg-km-soft" style="height: 210px;">
+                            <div class="km-icon-badge mb-2" style="width: 68px; height: 68px; font-size: 2rem;">
+                                <i class="bi bi-hearts"></i>
+                            </div>
+                            <span class="small text-muted">Fotoğraf eklenmedi</span>
+                            <span class="badge bg-white text-km-primary border shadow-sm rounded-pill position-absolute top-0 end-0 m-3 px-3 py-2 fw-semibold">
+                                @pet.Species
+                            </span>
+                        </div>
+                    }
+
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <div class="mb-3">
+                            <h2 class="h4 fw-bold text-dark mb-1">@pet.Name</h2>
+                            <div class="text-muted small">@pet.Breed</div>
+                        </div>
+
+                        <div class="row g-2 mb-4 small">
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light">
+                                    <div class="text-muted" style="font-size: 0.74rem;">Yaş / Doğum</div>
+                                    <div class="fw-semibold text-dark">@FormatAge(pet.BirthDate)</div>
+                                    <div class="text-muted" style="font-size: 0.74rem;">@pet.BirthDate.ToString("dd.MM.yyyy")</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light h-100 d-flex flex-column justify-content-center">
+                                    <div class="text-muted" style="font-size: 0.74rem;">Ağırlık</div>
+                                    <div class="fw-semibold text-dark fs-6">@pet.WeightKg.ToString("0.##") kg</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-auto d-grid gap-2">
+                            <a asp-controller="Vaccines" asp-action="Index" asp-route-petId="@pet.Id" class="btn btn-km-primary fw-semibold">
+                                <i class="bi bi-shield-check me-1"></i>Aşı Takvimi
+                            </a>
+                            <div class="d-flex gap-2">
+                                <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-outline-primary btn-sm flex-grow-1">
+                                    <i class="bi bi-pencil-square me-1"></i>Düzenle
+                                </a>
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm flex-grow-1"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deletePetModal"
+                                        data-id="@pet.Id"
+                                        data-name="@pet.Name">
+                                    <i class="bi bi-trash me-1"></i>Sil
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="km-card p-5 text-center">
+        <div class="km-icon-badge mx-auto mb-3" style="width: 68px; height: 68px; font-size: 2rem;">
+            <i class="bi bi-hearts"></i>
+        </div>
+        <h2 class="h4 fw-bold mb-2">Henüz Evcil Hayvan Eklemediniz</h2>
+        <p class="text-muted mb-4">
+            Randevu oluşturabilmek ve aşı takvimini takip edebilmek için önce evcil dostunuzu kaydedin.
+        </p>
+        <a asp-action="Create" class="btn btn-km-primary rounded-pill px-4 fw-semibold">
+            <i class="bi bi-plus-lg me-1"></i>İlk Evcil Hayvanımı Ekle
+        </a>
+    </div>
+}
+
+@* Silme Onay Modalı *@
+<div class="modal fade" id="deletePetModal" tabindex="-1" aria-labelledby="deletePetModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="deletePetModalLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Evcil Hayvanı Sil
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">
+                    <strong id="deletePetName"></strong> kaydını ve ilişkili aşı bilgilerini silmek istediğinize emin misiniz?
+                    Randevu geçmişi bulunan evcil hayvanlar silinemez.
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="deletePetForm" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const deletePetModal = document.getElementById('deletePetModal');
+        if (deletePetModal) {
+            deletePetModal.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                const id = btn.getAttribute('data-id');
+                const name = btn.getAttribute('data-name');
+                document.getElementById('deletePetName').textContent = name;
+                document.getElementById('deletePetForm').action = `/Pets/Delete/${id}`;
+            });
+        }
+    </script>
+}

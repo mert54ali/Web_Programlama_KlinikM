@@ -1,0 +1,168 @@
+@model AdminDashboardViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Yönetici Özet Paneli";
+    ViewData["Subtitle"] = "Klinik M genel durum, randevu ve gelir özeti";
+
+    string StatusBadgeClass(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Bekliyor => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+        AppointmentStatus.Onaylandi => "bg-success-subtle text-success border border-success-subtle",
+        AppointmentStatus.Tamamlandi => "bg-info-subtle text-info-emphasis border border-info-subtle",
+        AppointmentStatus.Reddedildi => "bg-danger-subtle text-danger border border-danger-subtle",
+        AppointmentStatus.Iptal => "bg-secondary-subtle text-secondary border border-secondary-subtle",
+        _ => "bg-light text-dark"
+    };
+}
+
+@* Özet İstatistik Kartları *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-medium mb-1">Toplam Hizmet</div>
+                <div class="h3 fw-bold mb-0">@Model.TotalServicesCount</div>
+                <div class="small text-muted mt-1">@Model.ActiveServicesCount aktif hizmet</div>
+            </div>
+            <div class="km-icon-badge">
+                <i class="bi bi-clipboard2-pulse"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-medium mb-1">Aktif Veteriner</div>
+                <div class="h3 fw-bold mb-0">@Model.ActiveVeterinariansCount</div>
+                <div class="small text-muted mt-1">Toplam @Model.TotalVeterinariansCount hekim</div>
+            </div>
+            <div class="km-icon-badge">
+                <i class="bi bi-people"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-medium mb-1">Bekleyen Randevu</div>
+                <div class="h3 fw-bold text-warning-emphasis mb-0">@Model.PendingAppointmentsCount</div>
+                <div class="small text-muted mt-1">Toplam @Model.TotalAppointmentsCount randevu</div>
+            </div>
+            <div class="km-icon-badge" style="background-color:#fefce8; color:#b45309; border-color:#fde68a;">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-medium mb-1">Toplam Ciro</div>
+                <div class="h3 fw-bold text-km-primary mb-0">@Model.TotalRevenue.ToString("N0") ₺</div>
+                <div class="small text-muted mt-1">Onaylanan &amp; tamamlanan</div>
+            </div>
+            <div class="km-icon-badge">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Hızlı Erişim & Klinik Özeti *@
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="km-panel-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-0">Son 5 Randevu</h2>
+                    <small class="text-muted">Sisteme kaydedilen en güncel randevular</small>
+                </div>
+                <a asp-controller="PanelAppointments" asp-action="Index" class="btn btn-sm btn-km-outline rounded-pill px-3">
+                    Tümünü Gör <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            @if (Model.RecentAppointments.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover km-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Tarih / Saat</th>
+                                <th>Evcil Hayvan</th>
+                                <th>Hekim</th>
+                                <th>Hizmet</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.RecentAppointments)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <div class="fw-semibold small">@item.AppointmentDateTime.ToString("dd.MM.yyyy")</div>
+                                        <div class="text-muted small">@item.AppointmentDateTime.ToString("HH:mm")</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold small">@item.PetName</div>
+                                        <div class="text-muted small">@item.OwnerFullName</div>
+                                    </td>
+                                    <td class="small">@item.VeterinarianTitle @item.VeterinarianFullName</td>
+                                    <td>
+                                        <div class="small fw-medium">@item.ServiceName</div>
+                                        <div class="text-muted small">@item.Price.ToString("N0") ₺</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge rounded-pill @StatusBadgeClass(item.Status)">@item.StatusDisplay</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-calendar2-x fs-2 d-block mb-2 opacity-50"></i>
+                    Henüz oluşturulmuş randevu kaydı bulunmuyor.
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="km-panel-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <h2 class="h5 fw-bold mb-3">Hızlı Yönetim</h2>
+                <div class="d-grid gap-2">
+                    <a asp-controller="AdminServices" asp-action="Create" class="btn btn-km-primary text-start">
+                        <i class="bi bi-plus-circle me-2"></i>Yeni Hizmet Ekle
+                    </a>
+                    <a asp-controller="AdminVeterinarians" asp-action="Create" class="btn btn-km-outline text-start">
+                        <i class="bi bi-person-plus me-2"></i>Yeni Veteriner Hekim Ekle
+                    </a>
+                    <a asp-controller="PanelVaccines" asp-action="Index" class="btn btn-light border text-start">
+                        <i class="bi bi-shield-plus me-2 text-km-primary"></i>Evcil Hayvan &amp; Aşı Kayıtları (@Model.TotalPetsCount)
+                    </a>
+                    <a asp-controller="AdminReports" asp-action="Index" class="btn btn-light border text-start">
+                        <i class="bi bi-graph-up-arrow me-2 text-km-primary"></i>Gelir &amp; Randevu Raporu
+                    </a>
+                </div>
+            </div>
+
+            @if (Model.Clinic is not null)
+            {
+                <div class="mt-4 pt-3 border-top small text-muted">
+                    <div class="fw-semibold text-dark mb-1">
+                        <i class="bi bi-building text-km-primary me-1"></i>@Model.Clinic.Name
+                    </div>
+                    <div><i class="bi bi-clock me-1"></i>@Model.Clinic.OpeningTime.ToString("HH:mm") - @Model.Clinic.ClosingTime.ToString("HH:mm")</div>
+                    <div><i class="bi bi-telephone me-1"></i>@Model.Clinic.Phone</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

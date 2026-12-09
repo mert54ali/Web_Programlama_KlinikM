@@ -1,0 +1,93 @@
+@model PanelVaccinesIndexViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Hasta & Aşı Kayıtları";
+    ViewData["Subtitle"] = "Tüm evcil hayvanları görüntüleyin ve aşı karnelerini yönetin";
+}
+
+<div class="km-panel-card p-3 p-md-4 mb-4">
+    <form asp-action="Index" method="get" class="row g-2 align-items-center">
+        <div class="col-md-8">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" name="search" value="@Model.SearchTerm" class="form-control border-start-0"
+                       placeholder="Evcil hayvan adı, türü, ırkı veya sahip adına göre ara..." />
+            </div>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-km-primary flex-grow-1 fw-semibold">Ara</button>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm))
+            {
+                <a asp-action="Index" class="btn btn-light border">Temizle</a>
+            }
+        </div>
+    </form>
+</div>
+
+<div class="km-panel-card overflow-hidden">
+    @if (Model.Pets.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover km-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Evcil Hayvan</th>
+                        <th>Tür / Irk</th>
+                        <th>Doğum Tarihi &amp; Ağırlık</th>
+                        <th>Sahibi</th>
+                        <th class="text-end">Aşı İşlemleri</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pet in Model.Pets)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!string.IsNullOrWhiteSpace(pet.PhotoPath))
+                                    {
+                                        <img src="@pet.PhotoPath" alt="@pet.Name" class="rounded-3 object-fit-cover border" style="width: 42px; height: 42px;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="km-icon-badge" style="width: 42px; height: 42px; font-size: 1.1rem;">
+                                            <i class="bi bi-hearts"></i>
+                                        </div>
+                                    }
+                                    <span class="fw-semibold text-dark">@pet.Name</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-km-soft text-km-primary border rounded-pill">@pet.Species</span>
+                                <span class="text-muted small ms-1">@pet.Breed</span>
+                            </td>
+                            <td class="small">
+                                <div><i class="bi bi-cake2 me-1 text-muted"></i>@pet.BirthDate.ToString("dd.MM.yyyy")</div>
+                                <div class="text-muted">@pet.WeightKg.ToString("0.#") kg</div>
+                            </td>
+                            <td class="small">
+                                <div class="fw-medium text-dark">@pet.OwnerFullName</div>
+                                <div class="text-muted">@pet.OwnerEmail</div>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="PetVaccines" asp-route-petId="@pet.Id" class="btn btn-sm btn-km-outline me-1">
+                                    <i class="bi bi-shield-check me-1"></i>Aşı Karnesi
+                                </a>
+                                <a asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-sm btn-km-primary">
+                                    <i class="bi bi-plus-lg"></i> Aşı Ekle
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-hearts fs-1 d-block mb-2 opacity-50"></i>
+            Kayıtlı evcil hayvan bulunamadı.
+        </div>
+    }
+</div>

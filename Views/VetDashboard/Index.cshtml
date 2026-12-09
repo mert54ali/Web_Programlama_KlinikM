@@ -1,0 +1,160 @@
+@model VetDashboardViewModel
+@{
+    Layout = "_PanelLayout";
+    ViewData["Title"] = "Veteriner Özet Paneli";
+    ViewData["Subtitle"] = Model.Veterinarian is not null
+        ? $"{Model.Veterinarian.Title} {Model.Veterinarian.FullName} — Günlük randevu ve çalışma özetiniz"
+        : "Randevu ve çalışma özetiniz";
+
+    string StatusBadgeClass(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Bekliyor => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+        AppointmentStatus.Onaylandi => "bg-success-subtle text-success border border-success-subtle",
+        AppointmentStatus.Tamamlandi => "bg-info-subtle text-info-emphasis border border-info-subtle",
+        AppointmentStatus.Reddedildi => "bg-danger-subtle text-danger border border-danger-subtle",
+        AppointmentStatus.Iptal => "bg-secondary-subtle text-secondary border border-secondary-subtle",
+        _ => "bg-light text-dark"
+    };
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-medium mb-1">Onay Bekleyen</div>
+                <div class="h3 fw-bold text-warning-emphasis mb-0">@Model.PendingAppointmentsCount</div>
+                <div class="small text-muted mt-1">Toplam @Model.TotalAppointmentsCount randevum</div>
+            </div>
+            <div class="km-icon-badge" style="background-color:#fefce8; color:#b45309; border-color:#fde68a;">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-medium mb-1">Onaylı Randevular</div>
+                <div class="h3 fw-bold text-success mb-0">@Model.ApprovedAppointmentsCount</div>
+                <div class="small text-muted mt-1">Muayene bekleyenler</div>
+            </div>
+            <div class="km-icon-badge">
+                <i class="bi bi-calendar2-check"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-medium mb-1">Tamamlanan</div>
+                <div class="h3 fw-bold text-info-emphasis mb-0">@Model.CompletedAppointmentsCount</div>
+                <div class="small text-muted mt-1">Notu girilen muayeneler</div>
+            </div>
+            <div class="km-icon-badge">
+                <i class="bi bi-clipboard2-check"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="km-stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-medium mb-1">Haftalık Müsaitlik</div>
+                <div class="h3 fw-bold text-km-primary mb-0">@Model.AvailabilityCount</div>
+                <div class="small text-muted mt-1">Tanımlı çalışma aralığı</div>
+            </div>
+            <div class="km-icon-badge">
+                <i class="bi bi-clock-history"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="km-panel-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-0">Son Randevularım</h2>
+                    <small class="text-muted">Size atanmış en güncel 5 randevu</small>
+                </div>
+                <a asp-controller="PanelAppointments" asp-action="Index" class="btn btn-sm btn-km-outline rounded-pill px-3">
+                    Tüm Randevularım <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            @if (Model.RecentAppointments.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover km-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Tarih / Saat</th>
+                                <th>Evcil Hayvan</th>
+                                <th>Hizmet</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.RecentAppointments)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <div class="fw-semibold small">@item.AppointmentDateTime.ToString("dd.MM.yyyy")</div>
+                                        <div class="text-muted small">@item.AppointmentDateTime.ToString("HH:mm")</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold small">@item.PetName</div>
+                                        <div class="text-muted small">@item.OwnerFullName</div>
+                                    </td>
+                                    <td class="small">@item.ServiceName</td>
+                                    <td>
+                                        <span class="badge rounded-pill @StatusBadgeClass(item.Status)">@item.StatusDisplay</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-calendar2-x fs-2 d-block mb-2 opacity-50"></i>
+                    Henüz size atanmış randevu bulunmuyor.
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="km-panel-card p-4 h-100">
+            <h2 class="h5 fw-bold mb-3">Hızlı İşlemler</h2>
+            <div class="d-grid gap-2 mb-4">
+                <a asp-controller="PanelAppointments" asp-action="Index" class="btn btn-km-primary text-start">
+                    <i class="bi bi-calendar2-check me-2"></i>Randevularımı Yönet
+                </a>
+                <a asp-controller="VetAvailability" asp-action="Index" class="btn btn-km-outline text-start">
+                    <i class="bi bi-clock-history me-2"></i>Müsaitlik Saatlerimi Düzenle
+                </a>
+                <a asp-controller="PanelVaccines" asp-action="Index" class="btn btn-light border text-start">
+                    <i class="bi bi-journal-medical me-2 text-km-primary"></i>Hasta &amp; Aşı Kayıtları
+                </a>
+            </div>
+
+            @if (Model.Veterinarian is not null)
+            {
+                <div class="pt-3 border-top">
+                    <div class="small fw-semibold text-dark mb-1">Verdiğim Hizmetler</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var svc in Model.Veterinarian.Services)
+                        {
+                            <span class="badge bg-km-soft text-km-primary border rounded-pill">@svc.Name</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
