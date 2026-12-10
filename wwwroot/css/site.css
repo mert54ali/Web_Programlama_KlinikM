@@ -1,0 +1,376 @@
+:root {
+  --km-primary: #0f766e;
+  --km-primary-dark: #115e59;
+  --km-accent: #14b8a6;
+  --km-accent-soft: #f0fdfa;
+  --km-accent-border: #99f6e4;
+  --km-surface: #ffffff;
+  --km-bg-subtle: #f8fafc;
+  --km-text: #0f172a;
+  --km-muted: #64748b;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--km-text);
+  background-color: var(--km-surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* Odak ve form vurguları */
+.btn:focus,
+.btn:active:focus,
+.form-control:focus,
+.form-check-input:focus {
+  box-shadow: 0 0 0 0.2rem rgba(20, 184, 166, 0.25);
+  border-color: var(--km-accent);
+}
+
+.form-check-input:checked {
+  background-color: var(--km-primary);
+  border-color: var(--km-primary);
+}
+
+.fw-extrabold {
+  font-weight: 800;
+}
+
+/* Marka renk yardımcı sınıfları */
+.text-km-primary {
+  color: var(--km-primary) !important;
+}
+
+.text-km-accent {
+  color: var(--km-accent) !important;
+}
+
+.bg-km-soft {
+  background-color: var(--km-accent-soft) !important;
+}
+
+.btn-km-primary {
+  background-color: var(--km-primary);
+  border-color: var(--km-primary);
+  color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.btn-km-primary:hover,
+.btn-km-primary:focus {
+  background-color: var(--km-primary-dark);
+  border-color: var(--km-primary-dark);
+  color: #ffffff;
+}
+
+.btn-km-outline {
+  border: 1.5px solid var(--km-primary);
+  color: var(--km-primary);
+  background-color: transparent;
+  transition: all 0.2s ease;
+}
+
+.btn-km-outline:hover {
+  background-color: var(--km-primary);
+  color: #ffffff;
+}
+
+/* Navbar */
+.km-navbar {
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.km-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--km-primary), var(--km-accent));
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+}
+
+.km-navbar .nav-link {
+  color: #334155;
+  font-weight: 500;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.km-navbar .nav-link:hover,
+.km-navbar .nav-link.active {
+  color: var(--km-primary);
+  background-color: var(--km-accent-soft);
+}
+
+.km-role-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--km-accent-soft);
+  color: var(--km-primary);
+  border: 1px solid var(--km-accent-border);
+}
+
+/* Hero Alanı */
+.km-hero {
+  background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 55%, #ecfeff 100%);
+  border: 1px solid #ccfbf1;
+  border-radius: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.km-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: #ffffff;
+  color: var(--km-primary);
+  border: 1px solid var(--km-accent-border);
+  border-radius: 999px;
+  padding: 0.4rem 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.km-hero-card {
+  background: linear-gradient(160deg, var(--km-primary) 0%, #0d9488 100%);
+  color: #ffffff;
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 36px rgba(15, 118, 110, 0.18);
+}
+
+.km-hero-card .km-info-row {
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.85rem;
+  padding: 0.85rem 1rem;
+}
+
+/* Kartlar */
+.km-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 1.15rem;
+  background-color: #ffffff;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.km-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.07);
+  border-color: var(--km-accent-border);
+}
+
+.km-icon-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background-color: var(--km-accent-soft);
+  color: var(--km-primary);
+  border: 1px solid var(--km-accent-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+.km-icon-badge-danger {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.km-price-pill {
+  background-color: var(--km-accent-soft);
+  color: var(--km-primary);
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--km-accent-border);
+}
+
+.km-duration-badge {
+  color: var(--km-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* Auth Kartları */
+.km-auth-card {
+  border-radius: 1.25rem;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* Footer */
+.km-footer {
+  background-color: var(--km-bg-subtle);
+  border-top: 1px solid #e2e8f0;
+  color: var(--km-muted);
+  flex-shrink: 0;
+}
+
+.km-footer a {
+  color: var(--km-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.km-footer a:hover {
+  color: var(--km-primary);
+}
+
+/* =========================================================
+   Yönetim & Veteriner Paneli (_PanelLayout)
+   ========================================================= */
+.km-panel-body {
+  background-color: #f1f5f9;
+  display: block;
+}
+
+.km-panel-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.km-sidebar {
+  width: 265px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #0f766e 0%, #115e59 55%, #0f172a 100%);
+  color: #ffffff;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-shadow: 4px 0 20px rgba(15, 23, 42, 0.08);
+}
+
+.km-sidebar-offcanvas {
+  background: linear-gradient(180deg, #0f766e 0%, #115e59 55%, #0f172a 100%);
+  width: 270px !important;
+}
+
+.km-sidebar-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.km-sidebar-brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+.km-sidebar-section {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 0.25rem 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.km-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.62rem 0.85rem;
+  border-radius: 0.65rem;
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.92rem;
+  margin-bottom: 0.2rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.km-sidebar-link i {
+  font-size: 1.05rem;
+  width: 20px;
+  text-align: center;
+}
+
+.km-sidebar-link:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.km-sidebar-link.active {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 #5eead4;
+}
+
+.km-sidebar-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.km-panel-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.km-panel-topbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.km-stat-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background-color: #ffffff;
+  padding: 1.25rem;
+  height: 100%;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.km-panel-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background-color: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.km-table thead th {
+  background-color: #f8fafc;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom-width: 1px;
+}
+
+.km-table td {
+  vertical-align: middle;
+}
+
