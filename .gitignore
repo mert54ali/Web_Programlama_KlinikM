@@ -1,0 +1,32 @@
+# .NET / Visual Studio derleme çıktıları
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# IDE ayarları
+.idea/
+.vscode/
+
+# SQLite veritabanı dosyaları
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Yüklenen dosyalar (.gitkeep hariç)
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+
+# Çevre ve gizli yapılandırma dosyaları
+appsettings.Local.json
+.env
+*.pfx
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db
